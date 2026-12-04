@@ -1,6 +1,7 @@
 __author__ = 'david'
 
 import numpy as np
+import argparse
 from scipy.optimize import curve_fit
 
 def sigmoid(x, a, b):
@@ -201,9 +202,18 @@ def main():
 
     ndigits = 3
 
-    for N in N_list:
-        # find_all_trans(path, eps, lda, tol_fixed_point, N, c, T, ndigits)
-        find_all_trans_fit(path, eps, lda, tol_fixed_point, N, c, T, ndigits)
+    parser = argparse.ArgumentParser(description="Transition lines from the T=0 Langevin summaries on RRG.")
+    parser.add_argument("--path", default=path)
+    parser.add_argument("--N", nargs="+", default=N_list)
+    parser.add_argument("--method", choices=["crossing", "fit", "both"], default="fit",
+                        help="crossing: first sigma where the fraction crosses 1/2; fit: sigmoid fit")
+    args = parser.parse_args()
+
+    for N in args.N:
+        if args.method in ("crossing", "both"):
+            find_all_trans(args.path, eps, lda, tol_fixed_point, N, c, T, ndigits)
+        if args.method in ("fit", "both"):
+            find_all_trans_fit(args.path, eps, lda, tol_fixed_point, N, c, T, ndigits)
 
     return 0
 

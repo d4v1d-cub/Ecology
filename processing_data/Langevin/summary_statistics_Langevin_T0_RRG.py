@@ -3,6 +3,7 @@ __author__ = 'david'
 import numpy as np
 import os
 import fnmatch
+import argparse
 
 
 def is_number(s):
@@ -55,13 +56,22 @@ def summary_statistics(path, filename):
         for line in all_lines:
             if not line.startswith('#'):
                 line_split = line.split()
+                # Two output formats of Ecosystem_Dynamics_on_RRG_zero_Temperature:
+                # 12 columns: Extraction Num_Measure Seed t_max first_eq second_eq
+                #             av_ext1 av_ext2 divergence divergent_abundance multi_eq dist_max
+                # 13 columns: Extraction Num_Measure Seed t_end t_max first_eq second_eq
+                #             av_ext1 av_ext2 divergence multi_eq dist_max computation_time
+                if len(line_split) == 13:
+                    i_ext1, i_ext2, i_div, i_mult = 7, 8, 9, 10
+                else:
+                    i_ext1, i_ext2, i_div, i_mult = 6, 7, 8, 10
                 try:
                     av_time += float(line_split[3])
-                    if line_split[8] == "1":
+                    if line_split[i_div] == "1":
                         samples_div += 1
-                    if line_split[10] == "1" or line_split[8] == "1":
+                    if line_split[i_mult] == "1" or line_split[i_div] == "1":
                         samples_multiple_eq += 1
-                    if float(line_split[6]) > 1 or float(line_split[7]) > 1:
+                    if float(line_split[i_ext1]) > 1 or float(line_split[i_ext2]) > 1:
                         samples_deaths += 1
                     nsamples += 1
                 except (IndexError, ValueError):
@@ -76,12 +86,25 @@ def summary_statistics(path, filename):
 def get_all_vals(path, eps, lda, tol_fixed_point, N, c, T):
     # Find all files that match the pattern
     sorted_data = filter_files(path, eps, lda, tol_fixed_point, N, c, T)
-    vals_list = []
+    # Several files can hold runs for the same (mu, sigma), e.g. "_Phase_Diagram.txt" and
+    # "_Phase_Diagrama.txt". Their samples are pooled into a single entry.
+    merged = {}
     for filename, mu, sigma in sorted_data:
         av_time, samples_div, samples_multiple_eq, samples_deaths, nsamples, found = summary_statistics(path, filename)
         if found:
-            vals_list.append((mu, sigma, av_time, samples_div, samples_multiple_eq, samples_deaths, nsamples))
+            if (mu, sigma) not in merged:
+                merged[(mu, sigma)] = [0.0, 0, 0, 0, 0]
+            m = merged[(mu, sigma)]
+            m[0] += av_time * nsamples
+            m[1] += samples_div
+            m[2] += samples_multiple_eq
+            m[3] += samples_deaths
+            m[4] += nsamples
         print(f'Processed N={N}   mu={mu}   sigma={sigma}')
+    vals_list = []
+    for (mu, sigma) in sorted(merged):
+        tot_time, samples_div, samples_multiple_eq, samples_deaths, nsamples = merged[(mu, sigma)]
+        vals_list.append((mu, sigma, tot_time / nsamples, samples_div, samples_multiple_eq, samples_deaths, nsamples))
     return vals_list
 
 
@@ -116,6 +139,13 @@ def main():
     # path_out = "/media/david/Seagate Expansion Drive/Salva/Salva_Data_Investigacion/Grupo_de_investigacion/Ecology/Langevin/Results/"
 
     ndigits = 3
+
+    parser = argparse.ArgumentParser(description="Summarize T=0 Langevin phase-diagram runs on RRG.")
+    parser.add_argument("--path-in", default=path_in)
+    parser.add_argument("--path-out", default=path_out)
+    parser.add_argument("--N", nargs="+", default=N_list)
+    args = parser.parse_args()
+    path_in, path_out, N_list = args.path_in, args.path_out, args.N
 
     for N in N_list:
         print_summary(path_in, path_out, eps, lda, tol_fixed_point, N, c, T, ndigits)

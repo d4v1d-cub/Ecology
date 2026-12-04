@@ -1,5 +1,7 @@
 __author__ = 'david'
 
+import argparse
+
 
 def find_transition(lines, position):
     index = 0
@@ -73,7 +75,9 @@ def find_all_trans(path, T, lda, eps, N, c, avn0, dn, ninitconds, tol, max_iter,
 
     transitions_m = find_transition(lines, 4)
     transitions_multiple_eq, trans_type = find_identify_transition(lines, 5, 4)
-    transitions_deaths = find_transition(lines, 6)
+    # points with samples_with_deaths = -1 have no valid death count and are skipped
+    lines_deaths = [l for l in lines if int(l.split()[6]) >= 0]
+    transitions_deaths = find_transition(lines_deaths, 6)
     
     for mu in transitions_m:
         sigma_m, sigma_below_m = transitions_m[mu]
@@ -115,6 +119,12 @@ def main():
 
 
     ndigits = 3
+
+    parser = argparse.ArgumentParser(description="Transition lines from the IBMF summaries with several initial conditions.")
+    parser.add_argument("--path", default=path)
+    parser.add_argument("--N", nargs="+", default=N_list)
+    args = parser.parse_args()
+    path, N_list = args.path, args.N
 
     for N in N_list:
         find_all_trans(path, T, lda, eps, N, c, avn0, dn, ninitconds, tol, max_iter, damping, nseq, ndigits)
