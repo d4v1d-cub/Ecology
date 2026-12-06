@@ -440,6 +440,36 @@ void print_avgs_to_file(Tnode *nodes, long N, char *fileavgs){
 
 
 /**
+ * @brief Fully connected graph (every pair of species interacts), for comparison with the sparse graphs
+ * @param nodes Reference to array of nodes to store the generated network
+ * @param N Number of species
+ * @param eps Probability that a link is symmetric (aij = aji), as in init_graph_inside_RRG: eps = 1 gives symmetric
+ *            interactions (gamma = 1), eps = 0 independent aij and aji (gamma = 0)
+ * @param mu, sigma The couplings are drawn from N(mu/N, sigma^2/N) (scaling of the fully connected random gLV model,
+ *            so that the total interaction felt by a species stays finite when N grows)
+ * @param r Random number generator
+ */
+void init_graph_inside_FC(Tnode *&nodes, long N, double eps, double mu, double sigma, gsl_rng * r){
+    nodes = new Tnode[N];
+    init_nodes(nodes, N);
+    const double m = mu / N, s = sigma / sqrt((double) N);
+    for (long i = 0; i < N; i++){
+        nodes[i].neighs.reserve(N - 1);
+        nodes[i].links_in.reserve(N - 1);
+    }
+    for (long i = 0; i < N; i++){
+        for (long j = i + 1; j < N; j++){
+            double aij = m + s * gsl_ran_gaussian(r, 1.0);
+            double aji = (gsl_rng_uniform_pos(r) < eps) ? aij : m + s * gsl_ran_gaussian(r, 1.0);
+            nodes[i].neighs.push_back(j);
+            nodes[j].neighs.push_back(i);
+            nodes[i].links_in.push_back(aji);         // same convention as init_graph_inside_RRG
+            nodes[j].links_in.push_back(aij);
+        }
+    }
+}
+
+/**
  * @brief Write x with the smallest number of decimals (at least 3, at most 6) that represents it exactly,
  * so that parameters such as mu = 0.3531 are not rounded in the file names, while mu = 0.370 keeps the format 0.370
  */
@@ -475,8 +505,15 @@ void create_graph(bool gr_inside, unsigned long seed_graph, long N, Tnode *&node
             format_param(sigma_str, sizeof(sigma_str), sigma);
             sprintf(gr_str, "gr_inside_RRG_eps_%.3lf_mu_%s_sigma_%s_N_%li_c_%.3lf_seedgraph_%li", eps, mu_str, sigma_str, N, c, seed_graph);
             gsl_rng_free(r);
+        }else if (graph_type == string("FC")){
+            init_graph_inside_FC(nodes, N, eps, mu, sigma, r);
+            char mu_str[20], sigma_str[20];
+            format_param(mu_str, sizeof(mu_str), mu);
+            format_param(sigma_str, sizeof(sigma_str), sigma);
+            sprintf(gr_str, "gr_inside_FC_eps_%.3lf_mu_%s_sigma_%s_N_%li_seedgraph_%li", eps, mu_str, sigma_str, N, seed_graph);
+            gsl_rng_free(r);
         }else{
-            cerr << "graph_type must be RRG or ER" << endl;
+            cerr << "graph_type must be RRG, ER or FC" << endl;
             gsl_rng_free(r);
             exit(1);
         }

@@ -243,6 +243,7 @@ void print_usage(const char *prog) {
     cerr << "Usage: " << prog << " [options]\n"
          << "Same options as IBMF_LV_sequential_countFP for the graph, the initial conditions and the output:\n"
          << "  --gr_inside --graph_type RRG -N <N> -c <c> --eps <eps> --mu <mu> --sigma <sigma> --seed_graph <s>\n"
+         << "  (--graph_type FC: fully connected, a_ij ~ N(mu/N, sigma^2/N), eps = probability of a symmetric link; -c ignored)\n"
          << "  --avn_0 <n0> --random_init <dn> <id_0> <num_init_conds> --tol_fp <tol> --print_fp_bin --no_checkpoints\n"
          << "Dynamics:\n"
          << "  --method <ode|ibmf>   [ode]    numerical integration of the LV equations, or IBMF iteration\n"
