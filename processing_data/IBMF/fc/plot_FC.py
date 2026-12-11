@@ -7,7 +7,7 @@
     2  fig_FC_fluct_eps_0p000               <n_fluct/n_init> vs sigma, IBMF and ODE, one curve per N
     3  fig_FC_nfixed_N_eps_1p000_ninit_<n>  <n_fixed/n_conv> vs sigma, IBMF and ODE, one curve per N (n_init = 512, 1024)
     5  fig_FC_dmean_mbar_eps_1p000          mean distance between distinct fixed points / mean abundance vs sigma, IBMF and
-                                            ODE, one curve per N (needs bifurcation_eps_1.000_N_<N>.csv.gz in --prep)
+                                            ODE, one curve per N (needs bifurcation_eps_1.000_N_<N>.csv.gz in --analysis)
     6  fig_FC_frozen_eps_1p000              fraction of sites extinct in all the fixed points found, IBMF and ODE
     6b fig_FC_frozen_ninit_ode_eps_1p000_N_<N>  same vs n_init, ODE, one curve per sigma (N = 512, 1024)
 Averages are over graphs; error bars: standard error over graphs. Only graphs with all the runs of a checkpoint
@@ -204,10 +204,10 @@ def fig_nfixed_N(C, ninit, out, smax=None):
     fig.savefig(f"{out}/fig_FC_nfixed_N_eps_1p000_ninit_{ninit}.pdf"); plt.close(fig)
 
 
-def graph_mbar(prep, N):
+def graph_mbar(folder, N):
     """mean abundance per (method, sigma, graph): mean of n_ave over the distinct fixed points, weighted by the fraction
     of runs that reached them (bifurcation_eps_1.000_N_<N>.csv.gz of prep_FC_bifurcation.py); None if not available"""
-    f = f"{prep}/bifurcation_eps_1.000_N_{N}.csv.gz"
+    f = f"{folder}/bifurcation_eps_1.000_N_{N}.csv.gz"
     if not os.path.exists(f):
         return None
     B = pd.read_csv(f)
@@ -216,7 +216,7 @@ def graph_mbar(prep, N):
     return w.x / w.f
 
 
-def fig_dmean(prep, out, smax=1.15, per_mbar=True):
+def fig_dmean(prep, out, smax=1.15, per_mbar=True, analysis=None):
     """mean distance between the fixed points reached by pairs of converged runs at distinct fixed points, vs sigma,
     eps = 1; one colour per N, IBMF filled and ODE open. Per graph: mean of d over the pairs of runs (weights c_k c_l),
     divided by the mean abundance of the graph (per_mbar; graph_mbar, only the N with those data); average and standard
@@ -226,7 +226,7 @@ def fig_dmean(prep, out, smax=1.15, per_mbar=True):
         f = f"{prep}/distances_eps_1.000_N_{N}.npz"
         if not os.path.exists(f):
             continue
-        mb = graph_mbar(prep, N) if per_mbar else None
+        mb = graph_mbar(analysis or prep, N) if per_mbar else None
         if per_mbar and mb is None:
             print(f"fig_dmean: no mean abundances for N={N}, skipped")
             continue
@@ -327,6 +327,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--prep', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--analysis', default=None, help='folder with bifurcation_*.csv.gz (default: --prep)')
     ap.add_argument('--N1', type=int, default=512)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -343,7 +344,7 @@ def main():
         fig_frozen(C, a.out)
         for n in (512, 1024):
             fig_frozen_ninit(C, n, a.out)
-    fig_dmean(a.prep, a.out)
+    fig_dmean(a.prep, a.out, analysis=a.analysis)
     print("figures:", sorted(os.listdir(a.out)))
 
 

@@ -2,7 +2,7 @@
 """Per-graph tables of the fully connected runs, for one value of eps and one N (both methods, all sigma found).
 
 For every (method, sigma, graph) the finished blocks are merged (fc_common.merge_graph) and, at each checkpoint
-n_init = 128, 256, ... covered by the consecutive finished blocks of the graph, the script writes one line with
+n_init = 2, 4, ..., 32768 covered by the consecutive finished blocks of the graph, the script writes one line with
     n_runs n_conv n_fixed n_div n_fluct n_slow     (counts over the first n_init runs)
     frozen0 frozen1                                 fraction of the sites with abundance exactly 0 (exactly 1) in all
                                                     the distinct fixed points reached by these runs
@@ -24,7 +24,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fc_common import BLOCK, sigmas_done, graphs_done, merge_graph, run_stats  # noqa: E402
 
-CHECKPOINTS = [128, 256, 512, 1024]
+CHECKPOINTS = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768]   # small k: frozen sites among k runs (as Fig. 9b)
 
 
 def main():
