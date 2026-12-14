@@ -9,8 +9,7 @@
     5  fig_FC_dmean_mbar_eps_1p000          mean distance between distinct fixed points / mean abundance vs sigma, IBMF and
                                             ODE, one curve per N (needs bifurcation_eps_1.000_N_<N>.csv.gz in --analysis)
     6  fig_FC_frozen_eps_1p000              fraction of sites extinct in all the fixed points found, IBMF and ODE
-    6b fig_FC_frozen_ninit[_<m>]_eps_1p000_N_512  frozen sites vs n_init, one curve per sigma (both methods, or one)
-    6c fig_FC_frozen_nfixed[_<m>]_eps_1p000_N_512  frozen sites vs number of distinct fixed points, one curve per sigma
+    6b fig_FC_frozen_nfixed_eps_1p000_N_512  frozen sites vs number of distinct fixed points, one curve per sigma
                                             (needs --fixedpoints, the npz file of prep_FC_export_fixedpoints.py)
 Averages are over graphs; error bars: standard error over graphs. Only graphs with all the runs of a checkpoint
 (n_init) are used at that checkpoint.
@@ -42,6 +41,8 @@ MIN_GRAPHS = 10          # minimum number of graphs of an average shown in the f
 SIGMA_MAX_NINIT = {512: 1.15, 1024: 1.15}  # fig. 3: largest sigma shown for all N, by n_init
 MU = 4.0                 # mean coupling of the runs
 SIGMA_MAX1 = {1024: 1.15}  # fig. 1: largest sigma shown (default 1.20), where the ODE runs of all the graphs are finished
+
+N_MAX_FROZEN = {0.80: 5}  # fig. 6b: largest n shown at each sigma (n = 7 at sigma = 0.8 has only 2 graphs)
 
 
 def set_style():
@@ -302,57 +303,6 @@ def fig_frozen(C, out):
     fig.savefig(f"{out}/fig_FC_frozen_eps_1p000.pdf"); plt.close(fig)
 
 
-def fig_frozen_ninit(C, N, out, methods=('ibmf', 'ode'), sigmas=(0.80, 0.90, 1.00, 1.10)):
-    """analogue of the manuscript figure of the sparse graphs (figure_frozen_ms in process_IBMF_count_fixedpoints.ipynb).
-    Main panel: fraction of sites frozen (extinct in all the fixed points found) among the first k runs of a graph, vs k,
-    eps = 1, one N; one colour per sigma, IBMF filled and ODE open. Only the k reached by all the graphs at every sigma.
-    Inset: fraction frozen among all these runs (m = 0) and mean fraction p0 of extinct species in a fixed point, vs
-    sigma, with the colours of the main panel (no site is frozen at 1; p0 is the same for IBMF and ODE within 0.001)"""
-    D = C[(C.eps == 1) & (C.N == N) & C.sigma.round(3).isin(np.round(sigmas, 3))].dropna(subset=['frozen0'])
-    g = D.groupby(['method', 'sigma', 'n_init'])
-    A = pd.DataFrame(dict(f0=g.frozen0.mean(), f0e=g.frozen0.sem(), p0=g.p0_mean.mean(), ng=g.size())).reset_index()
-    nmax = A[A.ng == N_GRAPHS].groupby(['method', 'sigma']).n_init.max().min()
-    A = A[A.n_init <= nmax]
-    if A.empty:
-        return
-    fig, ax, _ = panel()
-    ins = ax.inset_axes([0.48, 0.685, 0.505, 0.30])
-    cols = [f"C{k}" for k in range(len(sigmas))]
-    for m in methods:
-        ls, filled = ('-', True) if m == 'ibmf' or len(methods) == 1 else ('--', False)
-        for k, s in enumerate(sigmas):
-            q = A[(A.method == m) & np.isclose(A.sigma, s)].sort_values('n_init')
-            ax.errorbar(q.n_init, q.f0, yerr=q.f0e, marker=MARKERS[k], color=cols[k], ms=5, lw=1.3, capsize=2, ls=ls,
-                        mfc=cols[k] if filled else 'white')
-        q = A[(A.method == m) & (A.n_init == nmax)].sort_values('sigma')
-        ins.plot(q.sigma, q.f0, color='0.35', ls=ls, lw=1.0, zorder=1)
-        ins.scatter(q.sigma, q.f0, s=18, marker='o', lw=1.0, edgecolors=cols, facecolors=cols if filled else 'white')
-    q = A[(A.method == methods[0]) & (A.n_init == nmax)].sort_values('sigma')
-    ins.plot(q.sigma, q.p0, color='0.35', ls=':' if len(methods) > 1 else '--', lw=1.0, zorder=1)
-    ins.scatter(q.sigma, q.p0, s=18, marker='o', lw=1.0, edgecolors=cols, facecolors='white')
-    ins.text(0.90, 0.80, r"$p_0$", fontsize=10, ha='center')
-    ins.text(0.90, 0.16 if 'ode' in methods else 0.21, r"$m=0$", fontsize=9, ha='center')
-    ins.set_xlim(0.76, 1.14); ins.set_ylim(0, 0.98)
-    ins.set_xticks([0.8, 0.9, 1.0, 1.1]); ins.set_yticks([0, 0.4, 0.8])
-    ins.set_xlabel(r"$\sigma$", fontsize=11, labelpad=-1); ins.set_ylabel("fraction", fontsize=9.5, labelpad=2)
-    ax.set_xscale('log'); ax.set_xlim(1.6, 1.35 * nmax); ax.set_ylim(0, 0.85)
-    h = [Line2D([], [], color=c, marker=MARKERS[k], ms=5, lw=1.3, label=rf"$\sigma={s:.1f}$")
-         for k, (c, s) in enumerate(zip(cols, sigmas))]
-    ax.add_artist(ax.legend(handles=h, loc='lower left', fontsize=10, frameon=False, ncol=2, columnspacing=1.2,
-                            handlelength=1.8, borderaxespad=0.2, labelspacing=0.3))
-    if len(methods) > 1:
-        h2 = [Line2D([], [], color='k', marker='o', ms=5, lw=1.3, label='IBMF'),
-              Line2D([], [], color='k', marker='o', mfc='white', ls='--', ms=5, lw=1.3, label='ODE')]
-        ax.legend(handles=h2, loc='lower left', bbox_to_anchor=(0.0, 0.15), fontsize=10, frameon=False, ncol=2,
-                  columnspacing=1.2, handlelength=1.8, borderaxespad=0.2)
-    ax.set_xlabel("number of runs $k$", fontsize=14); ax.set_ylabel("fraction of frozen sites", fontsize=14)
-    ax.set_title(rf"fully connected, $\gamma=1$, $N={N}$" + ("" if len(methods) > 1 else f", {methods[0].upper()}"),
-                 fontsize=13)
-    fmt(ax); fmt(ins, ts=8.5)
-    tag = "" if len(methods) > 1 else f"_{methods[0]}"
-    fig.savefig(f"{out}/fig_FC_frozen_ninit{tag}_eps_1p000_N_{N}.pdf"); plt.close(fig)
-
-
 def frozen_vs_distinct(M, fpid, n_orders=1000, seed=0):
     """mean fraction of sites extinct in the first n distinct fixed points found, n = 1 ... n_fixed, over random orders of
     the runs of one graph. In a random order the fixed points appear as if sorted by Exp(1)/c, c = number of runs that
@@ -366,68 +316,44 @@ def frozen_vs_distinct(M, fpid, n_orders=1000, seed=0):
     return f / n_orders
 
 
-def fig_frozen_nfixed(npz, N, out, methods=('ibmf', 'ode'), sigmas=(0.80, 0.90, 1.00, 1.10), min_graphs=2):
+def fig_frozen_nfixed(npz, N, out, sigmas=(0.80, 0.90, 1.00, 1.10), min_graphs=2):
     """analogue of the manuscript figure of the sparse graphs (figure_frozen_ms in process_IBMF_count_fixedpoints.ipynb).
-    Main panel: fraction of sites extinct in n distinct fixed points of a graph, vs n, eps = 1, one N; one colour per
-    sigma, IBMF filled and ODE open. Mean and standard error over the graphs with at least n fixed points (at least
-    min_graphs). Inset: fraction extinct in all the fixed points found (m = 0) and mean fraction p0 of extinct species in a
-    fixed point (weighted by the runs), vs sigma"""
+    Fraction of sites extinct in n distinct fixed points of a graph, vs n, eps = 1, one N; one colour per sigma, IBMF
+    filled and ODE open. Mean and standard error over the graphs with at least n fixed points (at least min_graphs), up to
+    N_MAX_FROZEN[sigma]"""
     D = np.load(npz)
     fig, ax, _ = panel()
-    ins = ax.inset_axes([0.48, 0.685, 0.505, 0.30])
     cols = [f"C{k}" for k in range(len(sigmas))]
     grid = np.array([1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200])
     nmax = 1
-    for m in methods:
-        ls, filled = ('-', True) if m == 'ibmf' or len(methods) == 1 else ('--', False)
-        f_all, p0 = [], []
+    for m, ls, filled in (('ibmf', '-', True), ('ode', '--', False)):
         for k, s in enumerate(sigmas):
             pre = f"{m}_{s:.3f}_"
             graphs = sorted(int(x[len(pre):-2]) for x in D.files if x.startswith(pre) and x.endswith('_M'))
             F = [frozen_vs_distinct(D[f"{pre}{g}_M"], D[f"{pre}{g}_fpid"], seed=g) for g in graphs]
-            F = [f for f in F if len(f)]
-            f_all.append(np.mean([f[-1] for f in F])); p0.append(np.mean([f_p0(D, pre, g) for g in graphs]))
             ng = np.array([sum(len(f) >= n for f in F) for n in grid])
-            n = grid[ng >= min_graphs]
+            ok = (ng >= min_graphs) & (grid <= N_MAX_FROZEN.get(s, np.inf))
+            n = grid[ok]
             V = [np.array([f[i - 1] for f in F if len(f) >= i]) for i in n]
             y, e = np.array([v.mean() for v in V]), np.array([v.std(ddof=1) / np.sqrt(len(v)) for v in V])
             nmax = max(nmax, n[-1])
             ax.errorbar(n, y, yerr=e, marker=MARKERS[k], color=cols[k], ms=5, lw=1.3, capsize=2, ls=ls,
                         mfc=cols[k] if filled else 'white')
-            print(f"{m} sigma={s}: graphs per n {dict(zip(n.tolist(), ng.tolist()))}  frozen {np.round(y, 3)}  "
+            print(f"{m} sigma={s}: graphs per n {dict(zip(n.tolist(), ng[ok].tolist()))}  frozen {np.round(y, 3)}  "
                   f"sem {np.round(e, 3)}")
-        ins.plot(sigmas, f_all, color='0.35', ls=ls, lw=1.0, zorder=1)
-        ins.scatter(sigmas, f_all, s=18, marker='o', lw=1.0, edgecolors=cols, facecolors=cols if filled else 'white')
-        if m == methods[0]:
-            ins.plot(sigmas, p0, color='0.35', ls=':' if len(methods) > 1 else '--', lw=1.0, zorder=1)
-            ins.scatter(sigmas, p0, s=18, marker='o', lw=1.0, edgecolors=cols, facecolors='white')
-    ins.text(0.90, 0.80, r"$p_0$", fontsize=10, ha='center')
-    ins.text(0.90, 0.16 if 'ode' in methods else 0.21, r"$m=0$", fontsize=9, ha='center')
-    ins.set_xlim(0.76, 1.14); ins.set_ylim(0, 0.98)
-    ins.set_xticks([0.8, 0.9, 1.0, 1.1]); ins.set_yticks([0, 0.4, 0.8])
-    ins.set_xlabel(r"$\sigma$", fontsize=11, labelpad=-1); ins.set_ylabel("fraction", fontsize=9.5, labelpad=2)
-    ax.set_xscale('log'); ax.set_xlim(0.85, 1.25 * nmax); ax.set_ylim(0, 1.0)
+    ax.set_xscale('log'); ax.set_xlim(0.85, 1.25 * nmax); ax.set_ylim(0, 0.85)
     h = [Line2D([], [], color=c, marker=MARKERS[k], ms=5, lw=1.3, label=rf"$\sigma={s:.1f}$")
          for k, (c, s) in enumerate(zip(cols, sigmas))]
     ax.add_artist(ax.legend(handles=h, loc='lower left', fontsize=10, frameon=False, ncol=2, columnspacing=1.2,
                             handlelength=1.8, borderaxespad=0.2, labelspacing=0.3))
-    if len(methods) > 1:
-        h2 = [Line2D([], [], color='k', marker='o', ms=5, lw=1.3, label='IBMF'),
-              Line2D([], [], color='k', marker='o', mfc='white', ls='--', ms=5, lw=1.3, label='ODE')]
-        ax.legend(handles=h2, loc='lower left', bbox_to_anchor=(0.0, 0.15), fontsize=10, frameon=False, ncol=2,
-                  columnspacing=1.2, handlelength=1.8, borderaxespad=0.2)
+    h2 = [Line2D([], [], color='k', marker='o', ms=5, lw=1.3, label='IBMF'),
+          Line2D([], [], color='k', marker='o', mfc='white', ls='--', ms=5, lw=1.3, label='ODE')]
+    ax.legend(handles=h2, loc='lower left', bbox_to_anchor=(0.0, 0.15), fontsize=10, frameon=False, ncol=2,
+              columnspacing=1.2, handlelength=1.8, borderaxespad=0.2)
     ax.set_xlabel("number of distinct fixed points $n$", fontsize=14); ax.set_ylabel("fraction of frozen sites", fontsize=14)
-    ax.set_title(rf"fully connected, $\gamma=1$, $N={N}$" + ("" if len(methods) > 1 else f", {methods[0].upper()}"),
-                 fontsize=13)
-    fmt(ax); fmt(ins, ts=8.5)
-    tag = "" if len(methods) > 1 else f"_{methods[0]}"
-    fig.savefig(f"{out}/fig_FC_frozen_nfixed{tag}_eps_1p000_N_{N}.pdf"); plt.close(fig)
-
-
-def f_p0(D, pre, g):
-    """fraction of extinct species in a fixed point of one graph, mean over the converged runs"""
-    fpid = D[f"{pre}{g}_fpid"]
-    return (D[f"{pre}{g}_M"] == 0).mean(1)[fpid[fpid >= 0]].mean()
+    ax.set_title(rf"fully connected, $\gamma=1$, $N={N}$", fontsize=13)
+    fmt(ax)
+    fig.savefig(f"{out}/fig_FC_frozen_nfixed_eps_1p000_N_{N}.pdf"); plt.close(fig)
 
 
 def main():
@@ -450,12 +376,9 @@ def main():
         for n in (512, 1024):
             fig_nfixed_N(C, n, a.out, smax=SIGMA_MAX_NINIT.get(n))
         fig_frozen(C, a.out)
-        for ms in (('ibmf', 'ode'), ('ibmf',), ('ode',)):
-            fig_frozen_ninit(C, 512, a.out, methods=ms)
     fig_dmean(a.prep, a.out, analysis=a.analysis)
     if a.fixedpoints:
-        for ms in (('ibmf', 'ode'), ('ibmf',), ('ode',)):
-            fig_frozen_nfixed(a.fixedpoints, 512, a.out, methods=ms)
+        fig_frozen_nfixed(a.fixedpoints, 512, a.out)
     print("figures:", sorted(os.listdir(a.out)))
 
 
