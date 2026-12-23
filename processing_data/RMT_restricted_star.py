@@ -25,7 +25,8 @@ UQ, WQ = np.polynomial.legendre.leggauss(400)
 
 DATA_DIR = sys.argv[1] if len(sys.argv) > 1 else "/run/media/david/Data/Research/Ecology/Langevin/Results"
 FIG = sys.argv[2] if len(sys.argv) > 2 else \
-    "/run/media/david/Data/Research/Ecology/Notes/RMT asymptotics RRG/RMT_restricted_star_sigma_vs_mu.pdf"
+    "/run/media/david/Data/Research/Ecology/Notes/RMT asymptotics RRG/Figures/RMT_restricted_star_sigma_vs_mu.pdf"
+FIG_DOUBLE = FIG.replace("RMT_restricted_star_sigma_vs_mu", "RMT_double_star_sigma_vs_mu")
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "RMT_restricted_star_tails.npz")
 N_LIST = [512, 1024, 2048, 4096, 8192, 16384, 32768]
 
@@ -126,8 +127,8 @@ def residuals(mus, sigmas, logP, logA, d, N, mumin, mumax, per_edge=False):
     return sigma_c_curve(mus, sigmas, logP, logA, N, sel[:, 0], per_edge) - sel[:, 1]
 
 
-TITLES = {"res": "(a) star", "double": "(b) double star", "pair": "(c) pair",
-          "unres": "(d) unrestricted star", "tree": "(e) infinite tree"}
+TITLES = {"unres": "(a) unrestricted star", "pair": "(b) pair", "res": "(c) star",
+          "tree": "(d) infinite tree", "double": "double star"}
 PER_EDGE = {"res": False, "unres": False, "pair": True, "double": True}
 TREE_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "RMT_infinite_tree_table.npz")
 
@@ -206,12 +207,9 @@ def main():
                          "xtick.direction": "in", "ytick.direction": "in",
                          "xtick.top": True, "ytick.right": True})
     colors = plt.cm.viridis(np.linspace(0.0, 0.9, len(N_LIST)))
-    order = [m for m in ("res", "double", "pair", "unres", "tree") if m in models]
-    nrow = (len(order) + 2) // 2
-    fig, axes = plt.subplots(nrow, 2, figsize=(10, 4.2 * nrow), sharex=True, sharey=True)
-    axes = axes.ravel()
     mu_plot = np.linspace(-0.33, 0.36, 139)
-    for ax, m in zip(axes, order):
+
+    def panel(ax, m):
         for col, N in zip(colors, N_LIST):
             d = data[N]
             ax.errorbar(d[:, 0], d[:, 1], yerr=d[:, 2], fmt="o", ms=3.5, color=col, label=f"$N={N}$")
@@ -226,20 +224,31 @@ def main():
             lab = rf"lines: ${n}\,P(\lambda>1)=A$"
         ax.text(0.04, 0.96, lab + rf", $A={np.exp(logA[m]):.3g}$", transform=ax.transAxes, va="top", fontsize=10)
         ax.set_xlim(-0.34, 0.38)
+        ax.set_ylim(0, 0.75)
         ax.set_xlabel(r"$\mu$")
-        ax.xaxis.set_tick_params(labelbottom=True)
-    for ax in axes[::2]:
         ax.set_ylabel(r"$\sigma_c$")
-    axes[0].set_ylim(0, 0.75)
-    handles, labels = axes[0].get_legend_handles_labels()
-    if len(order) % 2:              # legend in the empty last panel
-        axes[-1].axis("off")
-        axes[-1].legend(handles, labels, loc="center", fontsize=11, frameon=False)
-    else:
-        axes[0].legend(loc="lower right", fontsize=9, frameon=False, ncol=2)
+        ax.xaxis.set_tick_params(labelbottom=True)
+
+    order = [m for m in ("unres", "pair", "res", "tree") if m in models]
+    nrow = (len(order) + 1) // 2
+    fig, axes = plt.subplots(nrow, 2, figsize=(10, 4.2 * nrow), sharex=True, sharey=True)
+    axes = axes.ravel()
+    for ax, m in zip(axes, order):
+        panel(ax, m)
+    for ax in axes[1::2]:
+        ax.set_ylabel("")
+    axes[0].legend(loc="lower right", fontsize=9, frameon=False, ncol=2)
     fig.tight_layout()
     fig.savefig(FIG)
     print("saved", FIG)
+
+    fig, ax = plt.subplots(figsize=(5, 4.2))
+    panel(ax, "double")
+    ax.set_title("")
+    ax.legend(loc="lower right", fontsize=9, frameon=False, ncol=2)
+    fig.tight_layout()
+    fig.savefig(FIG_DOUBLE)
+    print("saved", FIG_DOUBLE)
 
 
 if __name__ == "__main__":

@@ -151,4 +151,4 @@ def figure(fig_path):
 if __name__ == "__main__":
     import sys
     figure(sys.argv[1] if len(sys.argv) > 1 else
-           "/run/media/david/Data/Research/Ecology/Notes/RMT asymptotics RRG/RMT_small_sigma_limit.pdf")
+           "/run/media/david/Data/Research/Ecology/Notes/RMT asymptotics RRG/Figures/RMT_small_sigma_limit.pdf")

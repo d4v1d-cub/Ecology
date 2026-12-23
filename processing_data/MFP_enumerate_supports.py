@@ -69,7 +69,8 @@ if __name__ == "__main__":
     for mu, sigmas in ((0.0, (0.4, 0.6)), (0.27, (0.4, 0.6))):
         for s in sigmas:
             stats = {"samples": 0, "index_ok": 0, "odd": 0, "multi": 0, "found_all_stable": 0,
-                     "max_sol": 0, "detneg_unstable": 0, "detneg": 0}
+                     "max_sol": 0, "detneg_unstable": 0, "detneg": 0,
+                     "rho_lt1": 0, "rho_lt1_index_ok": 0, "rho_gt1_nsol": []}
             for _ in range(60):
                 A = rrg_dense(N, rng)
                 B = np.where(A, mu + s * rng.standard_normal((N, N)), 0.0)
@@ -86,5 +87,12 @@ if __name__ == "__main__":
                 stats["found_all_stable"] += len(found) == nst
                 stats["detneg"] += sum(d < 0 for _, d, _ in sols)
                 stats["detneg_unstable"] += sum((d < 0) and not st for _, d, st in sols)
+                # Perron root of J^+, the positive (mutualistic) entries of J = -B
+                rho = np.max(np.abs(np.linalg.eigvals(np.maximum(-B, 0.0))))
+                if rho < 1:
+                    stats["rho_lt1"] += 1
+                    stats["rho_lt1_index_ok"] += idx == 1
+                else:
+                    stats["rho_gt1_nsol"].append((round(rho, 3), nsol, int(idx)))
             print(f"N={N} mu={mu:.2f} sigma={s:.2f}  " + "  ".join(f"{k}={v}" for k, v in stats.items()),
                   flush=True)
