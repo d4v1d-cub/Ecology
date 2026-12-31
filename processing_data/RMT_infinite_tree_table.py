@@ -11,10 +11,11 @@ import time
 import numpy as np
 from RMT_infinite_tree import fraction
 from RMT_restricted_star import read_data
+DATA_DIR = "/run/media/david/Data/Research/Ecology/Results/RMT_asymptotics_RRG"   # data written/read by this script
 
 M = int(float(sys.argv[1])) if len(sys.argv) > 1 else 5_000_000
 N_EVAL = int(float(sys.argv[2])) if len(sys.argv) > 2 else 40_000_000
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "RMT_infinite_tree_table.npz")
+OUT = os.path.join(DATA_DIR, "RMT_infinite_tree_table.npz")
 MUS = np.round(np.arange(-0.30, 0.3601, 0.06), 3)
 N_SIG = 5
 SWEEPS = 30

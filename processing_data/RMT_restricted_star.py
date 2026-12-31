@@ -17,6 +17,7 @@ from scipy.stats import norm
 from scipy.optimize import minimize_scalar
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+OUT_DIR = "/run/media/david/Data/Research/Ecology/Results/RMT_asymptotics_RRG"   # data written/read by this script
 
 c = 3
 DX, L = 2e-3, 4.0
@@ -27,7 +28,7 @@ DATA_DIR = sys.argv[1] if len(sys.argv) > 1 else "/run/media/david/Data/Research
 FIG = sys.argv[2] if len(sys.argv) > 2 else \
     "/run/media/david/Data/Research/Ecology/Notes/RMT asymptotics RRG/Figures/RMT_restricted_star_sigma_vs_mu.pdf"
 FIG_DOUBLE = FIG.replace("RMT_restricted_star_sigma_vs_mu", "RMT_double_star_sigma_vs_mu")
-CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "RMT_restricted_star_tails.npz")
+CACHE = os.path.join(OUT_DIR, "RMT_restricted_star_tails.npz")
 N_LIST = [512, 1024, 2048, 4096, 8192, 16384, 32768]
 
 
@@ -130,7 +131,7 @@ def residuals(mus, sigmas, logP, logA, d, N, mumin, mumax, per_edge=False):
 TITLES = {"unres": "(a) unrestricted star", "pair": "(b) pair", "res": "(c) star",
           "tree": "(d) infinite tree", "double": "double star"}
 PER_EDGE = {"res": False, "unres": False, "pair": True, "double": True}
-TREE_TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "RMT_infinite_tree_table.npz")
+TREE_TABLE = os.path.join(OUT_DIR, "RMT_infinite_tree_table.npz")
 
 
 class TreeModel:

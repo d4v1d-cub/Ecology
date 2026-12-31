@@ -13,6 +13,9 @@ import pandas as pd
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import RMT_small_sigma as S
+import os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "IBMF"))
+import thresholds_vs_N_fit as F  # noqa: E402
 
 c = 3
 MU_STAR = 1 / (2 * np.sqrt(c - 1))
@@ -86,7 +89,16 @@ def main():
     mfp15 = ibmf_mfp(N15)
     mfp15 = mfp15[(mfp15[:, 0] >= 0) & np.isfinite(mfp15[:, 1])]
     N23 = 2 ** 23
-    big = ibmf_mfp(N23)                                   # mu = 0 and 0.27
+    # N = 2^23: thresholds of IBMF/thresholds_vs_N_fit.py (maximum-likelihood logistic fit)
+    d = F.load()
+    big, bigUG = [], []
+    for mu in (0.0, 0.12, 0.21, 0.27):
+        for kind, lst in (("MFP", big), ("UG", bigUG)):
+            r = F.thresholds(mu, kind, d=d)
+            r = r[r[:, 0] == N23]
+            if len(r):
+                lst.append((mu, r[0, 1]))
+    big, bigUG = np.array(big), np.array(bigUG)
     s15, s23 = np.sqrt(np.log(N15)), np.sqrt(np.log(N23))
 
     mpl.rcParams.update({"font.family": "serif", "mathtext.fontset": "stix", "font.size": 11,
@@ -117,6 +129,8 @@ def main():
             label=r"UG, ODE, $N=2^{15}$")
     ax.plot(mfp15[:, 0], mfp15[:, 1] * s15, "s", ms=4, mfc="white", mec=BLUE, mew=1.2,
             label=r"MFP, IBMF, $N=2^{15}$")
+    ax.plot(bigUG[:, 0], bigUG[:, 1] * s23, "o", ms=6, color=ORANGE, mec="white", mew=1,
+            label=r"UG, IBMF, $N=2^{23}$")
     ax.plot(big[:, 0], big[:, 1] * s23, "s", ms=6, color=BLUE, mec="white", mew=1,
             label=r"MFP, IBMF, $N=2^{23}$")
 
@@ -134,7 +148,8 @@ def main():
     fig.tight_layout()
     fig.savefig(OUT + ".pdf")
     fig.savefig("/tmp/claude-1000/s/954527091423/scratchpad/phase_diagram_rescaled.png", dpi=150)
-    print("N=2^23 points:", big * [1, s23])
+    print("N=2^23 MFP:", big * [1, s23])
+    print("N=2^23 UG:", bigUG * [1, s23])
 
 
 if __name__ == "__main__":

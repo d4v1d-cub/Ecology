@@ -9,9 +9,10 @@ import time
 import numpy as np
 from multiprocessing import Pool
 import RMT_infinite_tree as T
+DATA_DIR = "/run/media/david/Data/Research/Ecology/Results/RMT_asymptotics_RRG"   # data written/read by this script
 
 c = 3
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "MFP_P_loss_M_check.txt")
+OUT = os.path.join(DATA_DIR, "MFP_P_loss_M_check.txt")
 POINTS = {"A": (0.27, 0.1547, 4e7), "B": (0.27, 0.124, 4e8), "C": (0.0, 0.2953, 1.5e8), "D": (0.0, 0.25, 8e8)}
 CH = 5_000_000
 

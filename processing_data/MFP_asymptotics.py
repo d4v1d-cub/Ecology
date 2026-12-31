@@ -13,6 +13,8 @@ import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import RMT_small_sigma as S
+import os
+DATA_DIR = "/run/media/david/Data/Research/Ecology/Results/RMT_asymptotics_RRG"   # data written/read by this script
 
 IBMF = ("/run/media/david/Data/Research/Ecology/Results/IBMF/IBMF_seq_RRG_T_0.000_lambda_0.000_PD_Lotka_Volterra_"
         "transitions_mult_fit_sigmoid_av0_0.5_dn_0.5_ninitconds_10_tol_1e-6_maxiter_10000_eps_0.000_mu_{:.3f}_c_3_"
@@ -27,7 +29,7 @@ def p_loss_points(mu):
     the population-size study replaces both."""
     rows = {}
     for path in ("MFP_P_loss_table.npz", "MFP_P_loss_table_ext.npz"):
-        d = np.load(path)
+        d = np.load(os.path.join(DATA_DIR, path))
         for m, s, f, df in zip(d["mu"], d["sigma"], d["f"], d["df"]):
             if m == mu and f > df:
                 k = round(float(s), 4)
@@ -35,7 +37,7 @@ def p_loss_points(mu):
                     rows[k] = (1.0 / f, s, df / f)
     # points of the population-size study (MFP_P_loss_M_check.txt): weighted mean over all the
     # independent populations (M = 1e5 to 1e8), error inflated by sqrt(chi2/dof) when it exceeds 1
-    d = np.loadtxt("MFP_P_loss_M_check.txt")
+    d = np.loadtxt(os.path.join(DATA_DIR, "MFP_P_loss_M_check.txt"))
     d = d[d[:, 0] == mu]
     for sg in np.unique(d[:, 1]):
         r = d[d[:, 1] == sg]

@@ -8,8 +8,9 @@ import sys
 import time
 import numpy as np
 import RMT_infinite_tree as T
+DATA_DIR = "/run/media/david/Data/Research/Ecology/Results/RMT_asymptotics_RRG"   # data written/read by this script
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "MFP_P_loss_table_ext.npz")
+OUT = os.path.join(DATA_DIR, "MFP_P_loss_table_ext.npz")
 c = 3
 # (mu, sigma, n_eval)
 RUNS = [(0.27, 0.1337, 2e8), (0.27, 0.124, 2e8), (0.27, 0.115, 3e8), (0.27, 0.107, 6e8),

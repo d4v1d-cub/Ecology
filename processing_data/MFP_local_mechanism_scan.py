@@ -10,6 +10,8 @@ import scipy.sparse as sp
 from scipy.sparse.linalg import spsolve, eigsh
 from multiprocessing import Pool
 import MFP_local_mechanism as L
+import os
+DATA_DIR = "/run/media/david/Data/Research/Ecology/Results/RMT_asymptotics_RRG"   # data written/read by this script
 
 N = 4000
 KAPPAS = np.round(np.arange(0.90, 1.3001, 0.01), 3)
@@ -50,7 +52,7 @@ if __name__ == "__main__":
         rc = p.map(clean, jobs)
         print("clean done", flush=True)
         rn = p.map(noisy, njobs)
-    np.savez("MFP_local_mechanism_scan.npz", clean=np.array(rc), noisy=np.array(rn))
+    np.savez(os.path.join(DATA_DIR, "MFP_local_mechanism_scan.npz"), clean=np.array(rc), noisy=np.array(rn))
     for r in rc:
         print("mu=%.2f kappa=%.2f lmin=%+.4f min nfull=%+.3f nfp=%d" % r)
     rn = np.array(rn)
@@ -60,7 +62,7 @@ if __name__ == "__main__":
             print(f"eta={eta} kappa={k}: samples with >1 fixed point {np.sum(rn[m, 3] > 1)}/{m.sum()}")
 
 
-def figure(fig_path, path="MFP_local_mechanism_scan.npz"):
+def figure(fig_path, path=os.path.join(DATA_DIR, "MFP_local_mechanism_scan.npz")):
     import matplotlib as mpl
     import matplotlib.pyplot as plt
     mpl.rcParams.update({"font.family": "serif", "mathtext.fontset": "stix", "font.size": 11,

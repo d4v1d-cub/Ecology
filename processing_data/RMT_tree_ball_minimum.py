@@ -11,6 +11,8 @@ import time
 import numpy as np
 from scipy.optimize import minimize
 import RMT_small_sigma as S
+import os
+DATA_DIR = "/run/media/david/Data/Research/Ecology/Results/RMT_asymptotics_RRG"   # data written/read by this script
 
 c = 3
 
@@ -134,7 +136,8 @@ def batch(mus, D, nstart, amp, seed, path, inner=None):
              nstart=nstart, amp=amp, seed=seed, inner=-1 if inner is None else inner)
 
 
-def figure(fig_path, files=("RMT_tree_ball_minimum.npz", "RMT_tree_ball_minimum_inner.npz")):
+def figure(fig_path, files=(os.path.join(DATA_DIR, "RMT_tree_ball_minimum.npz"),
+                            os.path.join(DATA_DIR, "RMT_tree_ball_minimum_inner.npz"))):
     import matplotlib as mpl
     import matplotlib.pyplot as plt
     mpl.rcParams.update({"font.family": "serif", "mathtext.fontset": "stix", "font.size": 11,

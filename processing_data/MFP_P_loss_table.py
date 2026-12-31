@@ -4,8 +4,9 @@ Output: MFP_P_loss_table.npz (mu, sigma, f, df)."""
 import os
 import numpy as np
 import RMT_infinite_tree as T
+DATA_DIR = "/run/media/david/Data/Research/Ecology/Results/RMT_asymptotics_RRG"   # data written/read by this script
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "MFP_P_loss_table.npz")
+OUT = os.path.join(DATA_DIR, "MFP_P_loss_table.npz")
 GRID = {0.0: np.exp(np.linspace(np.log(0.24), np.log(0.55), 9)),
         0.27: np.exp(np.linspace(np.log(0.10), np.log(0.32), 9))}
 
